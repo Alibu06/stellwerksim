@@ -753,7 +753,9 @@ export class Sim {
       else if (a.why === "shuntEnd" && t.shunt) this.shuntArrived(t);
     }
     // Wartegrund
-    if (t.v === 0 && t.mode !== "dwell") {
+    const md = t.mode as Mode;
+    if (md === "dwell" || md === "turn" || md === "end" || md === "stabled") return;
+    if (t.v === 0) {
       if (!t.waitSince) t.waitSince = this.time;
       t.waitSig = a.why === "sig" ? a.sig : undefined;
       t.why = a.why === "sig" ? `wartet vor Signal ${this.g.signals[a.sig! - 1].name}` : a.why === "occ" ? "wartet: Gleis vor ihm besetzt" : a.why === "sw" ? "wartet: Weiche läuft um" : a.why === "closed" ? "wartet: Gleis gesperrt" : a.why === "lock" ? "wartet: Fahrweg verschlossen" : t.mode === "ready" ? "abfahrbereit" : a.why === "buf" ? "steht am Prellbock" : "steht";
