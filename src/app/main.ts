@@ -36,7 +36,8 @@ let raw: RawTimetable, table: Record<string, string>, geo: Geo;
 
 // ---------------------------------------------------------------- Start
 async function boot() {
-  const theme = localStorage.getItem("sieg-theme") ?? "dark";
+  let theme = "dark";
+  try { theme = localStorage.getItem("sieg-theme") ?? "dark"; } catch { /* kein Speicher */ }
   document.documentElement.dataset.theme = theme;
   const [a, b, c] = await Promise.all([
     fetch("data/timetable.json").then((r) => r.json()),
@@ -100,7 +101,7 @@ function startScreen() {
 
 function setTheme(t: string) {
   document.documentElement.dataset.theme = t;
-  localStorage.setItem("sieg-theme", t);
+  try { localStorage.setItem("sieg-theme", t); } catch { /* kein Speicher */ }
 }
 
 function start(hour: number, settings: Settings) {
@@ -181,10 +182,15 @@ function bindUi() {
     if (e.key === "-") view.zoomAt(1 / 1.3);
   });
   document.querySelectorAll<HTMLButtonElement>(".rail .it[data-page]").forEach((b) => (b.onclick = () => setPage(b.dataset.page!)));
-  $("menuBtn").onclick = () => { if (confirmNew()) location.reload(); };
+  $("menuBtn").onclick = () => {
+    $("helpBox").innerHTML = `<h2>Neue Schicht?</h2><p>Der jetzige Stand geht verloren.</p><div class="row" style="justify-content:flex-end;gap:8px"><button class="btn" id="newNo">Weiterspielen</button><button class="btn pri" id="newYes">Neu beginnen</button></div>`;
+    $("helpOv").classList.remove("hidden");
+    $("newNo").onclick = () => $("helpOv").classList.add("hidden");
+    $("newYes").onclick = () => location.reload();
+  };
   $("helpBtn").onclick = () => showHelp();
   $("themeBtn").onclick = () => setTheme(document.documentElement.dataset.theme === "light" ? "dark" : "light");
-  $("monBtn").onclick = () => window.open("monitor.html", "sieg-monitor", "width=1400,height=900");
+  $("monBtn").onclick = () => { let w: Window | null = null; try { w = window.open("monitor.html", "sieg-monitor", "width=1400,height=900"); } catch { /* blockiert */ } if (!w) flash("Das zweite Fenster wurde blockiert. Bitte Pop-ups für diese Seite erlauben."); };
   $("zIn").onclick = () => (mode === "map" ? setMode("view") : view.zoomAt(1.5));
   $("zOut").onclick = () => (mode === "map" ? null : view.zoomAt(1 / 1.5));
   $("toMap").onclick = () => setMode(mode === "map" ? "view" : "map");
@@ -220,7 +226,6 @@ function bindUi() {
   });
 }
 
-function confirmNew() { return window.confirm("Neue Schicht beginnen? Der jetzige Stand geht verloren."); }
 
 function setSpeed(s: number) {
   speed = s;
